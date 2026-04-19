@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="ReportMain 128Mb En US" type="Application" factoryName="Application">
+    <option name="ALTERNATIVE_JRE_PATH" value="openjdk-25" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <option name="MAIN_CLASS_NAME" value="main.java.br.com.zenon.ReportMain" />
+    <module name="zenon-fraud-detector" />
+    <option name="PROGRAM_PARAMETERS" value="data/PS_20174392719_1491204439457_log.csv en" />
+    <option name="VM_PARAMETERS" value="-Xmx128m" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
