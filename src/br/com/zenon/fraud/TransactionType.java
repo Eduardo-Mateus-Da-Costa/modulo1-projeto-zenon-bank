@@ -1,5 +1,7 @@
 package br.com.zenon.fraud;
 
+import java.util.Optional;
+
 public enum TransactionType {
     CASH_IN,
     CASH_OUT,
@@ -8,6 +10,10 @@ public enum TransactionType {
     TRANSFER;
 
     public static TransactionType fromCsv(String value) {
-        return TransactionType.valueOf(value.trim().toUpperCase());
+        String normalized = Optional.ofNullable(value)
+                .map(String::trim)
+                .orElseThrow(() -> new IllegalArgumentException("type should not be null"));
+
+        return TransactionType.valueOf(normalized.toUpperCase());
     }
 }

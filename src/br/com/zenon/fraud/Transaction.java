@@ -13,13 +13,17 @@ public record Transaction(
         boolean isFlaggedFraud
 ) {
     public Transaction {
-        if (step < 0) {
-            throw new IllegalArgumentException("step não pode ser negativo");
+        Objects.requireNonNull(type, "type should not be null");
+        Objects.requireNonNull(amount, "amount should not be null");
+        Objects.requireNonNull(origin, "origin should not be null");
+        Objects.requireNonNull(recipient, "recipient should not be null");
+
+        if (step < 1) {
+            throw new IllegalArgumentException("step should be positive: " + step);
         }
 
-        Objects.requireNonNull(type, "type não pode ser nulo");
-        Objects.requireNonNull(amount, "amount não pode ser nulo");
-        Objects.requireNonNull(origin, "origin não pode ser nulo");
-        Objects.requireNonNull(recipient, "recipient não pode ser nulo");
+        if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("amount should be positive: " + amount);
+        }
     }
 }

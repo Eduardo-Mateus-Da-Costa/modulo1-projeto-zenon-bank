@@ -10,14 +10,15 @@ public class Main {
     public static void main(String[] args) throws IOException {
         String fileName = args.length > 0
                 ? args[0]
-                : "data/PS_20174392719_1491204439457_log.csv";
+                : "data/paysim_with_bad_data.csv";
 
         TransactionIngestor ingestor = new TransactionIngestor();
         List<Transaction> transactions = ingestor.ingest(fileName);
 
-        int limit = Math.min(10, transactions.size());
-        for (int i = 0; i < limit; i++) {
-            System.out.println(transactions.get(i));
+        System.out.println(transactions.size());
+
+        for (Transaction transaction : transactions) {
+            System.out.println(transaction);
         }
     }
 }

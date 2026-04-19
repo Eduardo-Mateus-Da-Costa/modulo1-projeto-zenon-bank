@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class TransactionIngestor {
 
@@ -16,17 +17,26 @@ public class TransactionIngestor {
         List<Transaction> transactions = new ArrayList<>();
 
         try (BufferedReader reader = Files.newBufferedReader(Path.of(fileName))) {
-            String line = reader.readLine(); // cabeçalho
+            reader.readLine(); // cabeçalho
 
-            int count = 0;
-            while ((line = reader.readLine()) != null && count < MAX_LINES) {
+            String line;
+            int processedLines = 0;
+
+            while ((line = reader.readLine()) != null && processedLines < MAX_LINES) {
                 if (line.isBlank()) {
+                    processedLines++;
                     continue;
                 }
 
-                List<String> columns = parseLine(line);
-                transactions.add(toTransaction(columns));
-                count++;
+                try {
+                    List<String> columns = parseLine(line);
+                    Transaction transaction = toTransaction(columns);
+                    transactions.add(transaction);
+                } catch (Exception exception) {
+                    System.err.println("Erro: " + line + " | " + exception);
+                }
+
+                processedLines++;
             }
         }
 
@@ -36,31 +46,55 @@ public class TransactionIngestor {
     private Transaction toTransaction(List<String> columns) {
         if (columns.size() != 11) {
             throw new IllegalArgumentException(
-                    "Linha inválida. Esperado 11 colunas, mas veio: " + columns.size()
+                    "invalid csv line: expected 11 columns but got " + columns.size()
             );
         }
 
         return new Transaction(
-                Integer.parseInt(columns.get(0)),
-                TransactionType.fromCsv(columns.get(1)),
-                new BigDecimal(columns.get(2)),
+                parseInt(columns, 0, "step"),
+                TransactionType.fromCsv(requiredValue(columns, 1)),
+                parseBigDecimal(columns, 2, "amount"),
                 new TransactionCustomer(
-                        columns.get(3),
-                        new BigDecimal(columns.get(4)),
-                        new BigDecimal(columns.get(5))
+                        requiredValue(columns, 3),
+                        parseBigDecimal(columns, 4, "oldbalanceOrg"),
+                        parseBigDecimal(columns, 5, "newbalanceOrig")
                 ),
                 new TransactionCustomer(
-                        columns.get(6),
-                        new BigDecimal(columns.get(7)),
-                        new BigDecimal(columns.get(8))
+                        requiredValue(columns, 6),
+                        parseBigDecimal(columns, 7, "oldbalanceDest"),
+                        parseBigDecimal(columns, 8, "newbalanceDest")
                 ),
-                parseBooleanFlag(columns.get(9)),
-                parseBooleanFlag(columns.get(10))
+                parseBooleanFlag(columns, 9, "isFraud"),
+                parseBooleanFlag(columns, 10, "isFlaggedFraud")
         );
     }
 
-    private boolean parseBooleanFlag(String value) {
-        return "1".equals(value.trim());
+    private int parseInt(List<String> columns, int index, String fieldName) {
+        return Integer.parseInt(requiredValue(columns, index, fieldName));
+    }
+
+    private BigDecimal parseBigDecimal(List<String> columns, int index, String fieldName) {
+        return new BigDecimal(requiredValue(columns, index, fieldName));
+    }
+
+    private boolean parseBooleanFlag(List<String> columns, int index, String fieldName) {
+        String value = requiredValue(columns, index, fieldName);
+
+        return switch (value) {
+            case "0" -> false;
+            case "1" -> true;
+            default -> throw new IllegalArgumentException(fieldName + " should be 0 or 1: " + value);
+        };
+    }
+
+    private String requiredValue(List<String> columns, int index) {
+        return requiredValue(columns, index, "field");
+    }
+
+    private String requiredValue(List<String> columns, int index, String fieldName) {
+        return Optional.ofNullable(columns.get(index))
+                .map(String::trim)
+                .orElseThrow(() -> new IllegalArgumentException(fieldName + " should not be null"));
     }
 
     private List<String> parseLine(String line) {
