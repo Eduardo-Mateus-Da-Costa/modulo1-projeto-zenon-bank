@@ -4,10 +4,8 @@ import br.com.zenon.fraud.Transaction;
 import br.com.zenon.fraud.TransactionCustomer;
 import br.com.zenon.fraud.TransactionType;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.sql.*;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,7 +13,7 @@ import java.util.Optional;
 public class TransactionSQLRepository implements TransactionRepository, AutoCloseable {
 
     private static final String INSERT_SQL = """
-            INSERT INTO TRANSACTIONS (
+            INSERT INTO transactions (
                 step,
                 type,
                 amount,
@@ -43,9 +41,17 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
                 recipient_new_balance,
                 is_fraud,
                 is_flagged_fraud
-            FROM TRANSACTIONS
+            FROM transactions
             WHERE origin_name = ?
             LIMIT 1
+            """;
+
+    private static final String METRICS_SQL = """
+            SELECT
+                COUNT(*) AS total_transactions,
+                COALESCE(SUM(is_fraud), 0) AS total_frauds,
+                COALESCE(SUM(amount), 0) AS total_amount
+            FROM transactions
             """;
 
     private final Connection connection;
@@ -88,17 +94,39 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
     }
 
     public void saveBatch(List<Transaction> transactions) {
+        saveBatch(transactions, 1_000);
+    }
+
+    public void saveBatch(List<Transaction> transactions, int jdbcBatchSize) {
         Objects.requireNonNull(transactions);
 
-        try (PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
+        boolean previousAutoCommit;
+        try {
+            previousAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
+        } catch (SQLException exception) {
+            throw new RuntimeException("Erro ao preparar transação do batch", exception);
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
+            int count = 0;
 
             for (Transaction transaction : transactions) {
                 bindTransaction(statement, transaction);
                 statement.addBatch();
+                count++;
+
+                if (count % jdbcBatchSize == 0) {
+                    statement.executeBatch();
+                    statement.clearBatch();
+                }
             }
 
-            statement.executeBatch();
+            if (count % jdbcBatchSize != 0) {
+                statement.executeBatch();
+                statement.clearBatch();
+            }
+
             connection.commit();
         } catch (SQLException exception) {
             try {
@@ -113,6 +141,34 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
             } catch (SQLException exception) {
                 throw new RuntimeException("Erro ao restaurar autoCommit", exception);
             }
+        }
+    }
+
+    public void deleteAll() {
+        try (Statement statement = connection.createStatement()) {
+            try {
+                statement.executeUpdate("TRUNCATE TABLE transactions");
+            } catch (SQLException truncateException) {
+                statement.executeUpdate("DELETE FROM transactions");
+            }
+        } catch (SQLException exception) {
+            throw new RuntimeException("Erro ao limpar tabela transactions", exception);
+        }
+    }
+
+    public DatabaseMetrics fetchMetrics() {
+        try (PreparedStatement statement = connection.prepareStatement(METRICS_SQL);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            resultSet.next();
+
+            return new DatabaseMetrics(
+                    resultSet.getLong("total_transactions"),
+                    resultSet.getLong("total_frauds"),
+                    resultSet.getBigDecimal("total_amount")
+            );
+        } catch (SQLException exception) {
+            throw new RuntimeException("Erro ao consultar métricas do banco", exception);
         }
     }
 
@@ -156,5 +212,12 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
     @Override
     public void close() throws Exception {
         connection.close();
+    }
+
+    public record DatabaseMetrics(
+            long totalTransactions,
+            long totalFrauds,
+            BigDecimal totalAmount
+    ) {
     }
 }
