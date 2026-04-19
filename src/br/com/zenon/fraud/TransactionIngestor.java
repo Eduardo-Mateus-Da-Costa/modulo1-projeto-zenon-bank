@@ -11,9 +11,7 @@ import java.util.Optional;
 
 public class TransactionIngestor {
 
-    private static final int MAX_LINES = 1000;
-
-    public List<Transaction> ingest(String fileName) throws IOException {
+    public List<Transaction> ingest(String fileName, int maxLines) throws IOException {
         List<Transaction> transactions = new ArrayList<>();
 
         try (BufferedReader reader = Files.newBufferedReader(Path.of(fileName))) {
@@ -22,7 +20,7 @@ public class TransactionIngestor {
             String line;
             int processedLines = 0;
 
-            while ((line = reader.readLine()) != null && processedLines < MAX_LINES) {
+            while ((line = reader.readLine()) != null && processedLines < maxLines) {
                 if (line.isBlank()) {
                     processedLines++;
                     continue;
@@ -41,6 +39,10 @@ public class TransactionIngestor {
         }
 
         return transactions;
+    }
+
+    public List<Transaction> ingest(String fileName) throws IOException {
+        return ingest(fileName, 1000);
     }
 
     private Transaction toTransaction(List<String> columns) {
