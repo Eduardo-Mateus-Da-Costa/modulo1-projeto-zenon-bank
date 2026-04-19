@@ -56,15 +56,15 @@ public class TransactionIngestor {
 
         return new Transaction(
                 parseInt(columns, 0, "step"),
-                TransactionType.fromCsv(requiredValue(columns, 1)),
+                TransactionType.fromCsv(requiredValue(columns, 1, "type")),
                 parseBigDecimal(columns, 2, "amount"),
                 new TransactionCustomer(
-                        requiredValue(columns, 3),
+                        requiredValue(columns, 3, "nameOrig"),
                         parseBigDecimal(columns, 4, "oldbalanceOrg"),
                         parseBigDecimal(columns, 5, "newbalanceOrig")
                 ),
                 new TransactionCustomer(
-                        requiredValue(columns, 6),
+                        requiredValue(columns, 6, "nameDest"),
                         parseBigDecimal(columns, 7, "oldbalanceDest"),
                         parseBigDecimal(columns, 8, "newbalanceDest")
                 ),
@@ -95,10 +95,6 @@ public class TransactionIngestor {
         return Optional.ofNullable(columns.get(index))
                 .map(String::trim)
                 .orElseThrow(() -> new IllegalArgumentException(fieldName + " should not be null"));
-    }
-
-    private String requiredValue(List<String> columns, int index) {
-        return requiredValue(columns, index, "field");
     }
 
     private List<String> parseLine(String line) {
