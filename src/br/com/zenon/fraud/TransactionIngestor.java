@@ -11,6 +11,12 @@ import java.util.Optional;
 
 public class TransactionIngestor {
 
+    private static final int DEFAULT_MAX_LINES = 100_000;
+
+    public List<Transaction> ingest(String fileName) throws IOException {
+        return ingest(fileName, DEFAULT_MAX_LINES);
+    }
+
     public List<Transaction> ingest(String fileName, int maxLines) throws IOException {
         List<Transaction> transactions = new ArrayList<>();
 
@@ -39,10 +45,6 @@ public class TransactionIngestor {
         }
 
         return transactions;
-    }
-
-    public List<Transaction> ingest(String fileName) throws IOException {
-        return ingest(fileName, 1000);
     }
 
     private Transaction toTransaction(List<String> columns) {
@@ -89,14 +91,14 @@ public class TransactionIngestor {
         };
     }
 
-    private String requiredValue(List<String> columns, int index) {
-        return requiredValue(columns, index, "field");
-    }
-
     private String requiredValue(List<String> columns, int index, String fieldName) {
         return Optional.ofNullable(columns.get(index))
                 .map(String::trim)
                 .orElseThrow(() -> new IllegalArgumentException(fieldName + " should not be null"));
+    }
+
+    private String requiredValue(List<String> columns, int index) {
+        return requiredValue(columns, index, "field");
     }
 
     private List<String> parseLine(String line) {
