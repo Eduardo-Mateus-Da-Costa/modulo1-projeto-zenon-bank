@@ -14,14 +14,10 @@ public class TransactionMapRepository implements TransactionRepository {
 
     public TransactionMapRepository(List<Transaction> transactions) {
         Objects.requireNonNull(transactions);
-
         this.transactionByOriginName = new HashMap<>();
 
         for (Transaction transaction : transactions) {
-            this.transactionByOriginName.put(
-                    transaction.origin().name(),
-                    transaction
-            );
+            save(transaction);
         }
     }
 
@@ -32,5 +28,11 @@ public class TransactionMapRepository implements TransactionRepository {
         }
 
         return Optional.ofNullable(transactionByOriginName.get(originName));
+    }
+
+    @Override
+    public void save(Transaction transaction) {
+        Objects.requireNonNull(transaction);
+        transactionByOriginName.put(transaction.origin().name(), transaction);
     }
 }
