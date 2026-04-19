@@ -7,10 +7,10 @@ public record Transaction(
         int step,
         TransactionType type,
         BigDecimal amount,
-        Customer originCustomer,
-        Customer destinationCustomer,
-        boolean fraud,
-        boolean flaggedFraud
+        TransactionCustomer origin,
+        TransactionCustomer recipient,
+        boolean isFraud,
+        boolean isFlaggedFraud
 ) {
     public Transaction {
         if (step < 0) {
@@ -19,31 +19,7 @@ public record Transaction(
 
         Objects.requireNonNull(type, "type não pode ser nulo");
         Objects.requireNonNull(amount, "amount não pode ser nulo");
-        Objects.requireNonNull(originCustomer, "originCustomer não pode ser nulo");
-        Objects.requireNonNull(destinationCustomer, "destinationCustomer não pode ser nulo");
-    }
-
-    public String toOutputString() {
-        return "step: " + step + System.lineSeparator() +
-                System.lineSeparator() +
-                "type: " + type + System.lineSeparator() +
-                System.lineSeparator() +
-                "amount: " + amount + System.lineSeparator() +
-                System.lineSeparator() +
-                "nameOrig: " + originCustomer.name() + System.lineSeparator() +
-                System.lineSeparator() +
-                "oldbalanceOrg: " + originCustomer.oldBalance() + System.lineSeparator() +
-                System.lineSeparator() +
-                "newbalanceOrig: " + originCustomer.newBalance() + System.lineSeparator() +
-                System.lineSeparator() +
-                "nameDest: " + destinationCustomer.name() + System.lineSeparator() +
-                System.lineSeparator() +
-                "oldbalanceDest: " + destinationCustomer.oldBalance() + System.lineSeparator() +
-                System.lineSeparator() +
-                "newbalanceDest: " + destinationCustomer.newBalance() + System.lineSeparator() +
-                System.lineSeparator() +
-                "isFraud: " + (fraud ? 1 : 0) + System.lineSeparator() +
-                System.lineSeparator() +
-                "isFlaggedFraud: " + (flaggedFraud ? 1 : 0);
+        Objects.requireNonNull(origin, "origin não pode ser nulo");
+        Objects.requireNonNull(recipient, "recipient não pode ser nulo");
     }
 }
